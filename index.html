@@ -153,13 +153,13 @@ async function loadModel() {
         console.log("Loading model...");
 
         model = await tf.loadLayersModel(
-            "./model/model(1).json"
+            "./model/model.json"
         );
 
         console.log("Model loaded.");
 
         const response = await fetch(
-            "./model/species.json"
+            "./model/labels.json"
         );
 
         labels = await response.json();
