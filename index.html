@@ -10,84 +10,258 @@
 
     <title>Coral Species Classification AI</title>
 
+    <!-- TensorFlow.js -->
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
 
     <style>
 
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background: #f4f7fb;
             margin: 0;
-            padding: 30px;
+            padding: 30px 15px;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f7fb;
+            color: #222;
         }
 
         .container {
+            width: 100%;
             max-width: 900px;
             margin: auto;
             background: white;
             padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            border-radius: 18px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.10);
         }
 
         h1 {
             text-align: center;
+            margin: 0 0 10px 0;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
             margin-bottom: 30px;
         }
 
-        .upload {
+        .status {
             text-align: center;
-            margin-bottom: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .upload-section {
+            text-align: center;
+            padding: 25px;
+            border: 2px dashed #ccc;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .upload-section input {
+            font-size: 16px;
         }
 
         #preview {
             display: none;
-            max-width: 400px;
-            max-height: 400px;
-            margin: 20px auto;
-            border-radius: 10px;
+            width: auto;
+            max-width: 100%;
+            max-height: 450px;
+            margin: 25px auto;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .button-container {
+            text-align: center;
         }
 
         button {
-            display: block;
-            margin: 20px auto;
-            padding: 12px 30px;
+            padding: 14px 30px;
             border: none;
-            border-radius: 8px;
+            border-radius: 9px;
+            background: #0077b6;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
             cursor: pointer;
-            font-size: 16px;
+            transition: 0.2s;
         }
 
-        #result {
+        button:hover {
+            background: #005f8f;
+        }
+
+        button:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+        }
+
+        .result {
             margin-top: 30px;
-            padding: 20px;
-            border-radius: 10px;
-            background: #f5f5f5;
+            padding: 25px;
+            background: #f7f9fb;
+            border-radius: 12px;
+        }
+
+        .result-title {
+            text-align: center;
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
         }
 
         .species {
-            font-size: 28px;
-            font-weight: bold;
             text-align: center;
+            font-size: 30px;
+            font-weight: bold;
+            margin: 10px 0;
         }
 
         .confidence {
             text-align: center;
-            font-size: 20px;
+            font-size: 21px;
+            margin-bottom: 25px;
         }
 
         .top3 {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .top3 h3 {
+            margin-top: 0;
+        }
+
+        .prediction-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 12px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .prediction-row:last-child {
+            border-bottom: none;
+        }
+
+        .prediction-name {
+            font-weight: bold;
+        }
+
+        .prediction-confidence {
+            font-weight: bold;
+        }
+
+        .details {
             margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+            color: #555;
+        }
+
+        .error-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff0f0;
+            border: 1px solid #e0aaaa;
+            border-radius: 8px;
+            color: #8a1c1c;
+            word-break: break-word;
         }
 
         .loading {
             text-align: center;
+            margin: 20px 0;
             display: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 25px;
+            height: 25px;
+            border: 3px solid #ddd;
+            border-top: 3px solid #0077b6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .model-info {
+            margin-top: 25px;
+            padding: 15px;
+            background: #eef6fb;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #444;
+        }
+
+        .model-info strong {
+            color: #222;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 13px;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+
+            body {
+                padding: 15px 10px;
+            }
+
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+
+            .species {
+                font-size: 23px;
+            }
+
+            .prediction-row {
+                flex-direction: column;
+                gap: 5px;
+            }
+
         }
 
     </style>
 
 </head>
+
 
 <body>
 
@@ -97,7 +271,28 @@
         Coral Species Classification AI
     </h1>
 
-    <div class="upload">
+    <div class="subtitle">
+        Deep Learning-Based Coral Species Identification
+    </div>
+
+
+    <!-- MODEL STATUS -->
+
+    <div id="status"
+         class="status">
+
+        Loading AI model...
+
+    </div>
+
+
+    <!-- IMAGE UPLOAD -->
+
+    <div class="upload-section">
+
+        <h3>
+            Upload Coral Image
+        </h3>
 
         <input
             type="file"
@@ -106,129 +301,628 @@
 
     </div>
 
+
+    <!-- IMAGE PREVIEW -->
+
     <img
         id="preview"
-        alt="Coral image preview">
+        alt="Selected coral image">
 
-    <button
-        onclick="predict()">
 
-        PREDICT CORAL SPECIES
-
-    </button>
+    <!-- LOADING -->
 
     <div
         id="loading"
         class="loading">
 
+        <span class="spinner"></span>
+
         Processing image...
 
     </div>
 
-    <div id="result">
+
+    <!-- BUTTON -->
+
+    <div class="button-container">
+
+        <button
+            id="predictButton"
+            onclick="predict()"
+            disabled>
+
+            PREDICT CORAL SPECIES
+
+        </button>
+
+    </div>
+
+
+    <!-- RESULT -->
+
+    <div
+        id="result"
+        class="result">
+
+        <div class="result-title">
+
+            Prediction Result
+
+        </div>
 
         <p style="text-align:center;">
-            Upload a coral image to begin.
+
+            Please wait for the AI model to finish loading.
+
         </p>
+
+    </div>
+
+
+    <!-- MODEL INFORMATION -->
+
+    <div
+        id="modelInfo"
+        class="model-info">
+
+        <strong>Model Status:</strong>
+        Loading...
+
+    </div>
+
+
+    <div class="footer">
+
+        Coral Species Classification AI
 
     </div>
 
 </div>
 
 
+
 <script>
 
-let model;
+/* =========================================================
+   GLOBAL VARIABLES
+   ========================================================= */
+
+let model = null;
+
 let labels = [];
 
+let modelLoaded = false;
 
-// ========================================
-// LOAD MODEL
-// ========================================
+let inputHeight = 256;
+
+let inputWidth = 256;
+
+let inputChannels = 3;
+
+
+/* =========================================================
+   ELEMENTS
+   ========================================================= */
+
+const statusElement =
+    document.getElementById("status");
+
+const resultElement =
+    document.getElementById("result");
+
+const modelInfoElement =
+    document.getElementById("modelInfo");
+
+const predictButton =
+    document.getElementById("predictButton");
+
+const loadingElement =
+    document.getElementById("loading");
+
+const imageInput =
+    document.getElementById("imageInput");
+
+const preview =
+    document.getElementById("preview");
+
+
+/* =========================================================
+   DISPLAY STATUS
+   ========================================================= */
+
+function setStatus(message, type = "") {
+
+    statusElement.textContent = message;
+
+    statusElement.className =
+        "status " + type;
+
+}
+
+
+/* =========================================================
+   LOAD MODEL
+   ========================================================= */
 
 async function loadModel() {
 
+    console.log("====================================");
+    console.log("CORAL AI MODEL LOADING");
+    console.log("====================================");
+
     try {
 
-        console.log("Loading model...");
-
-        model = await tf.loadLayersModel(
-            "./model/model.json"
+        setStatus(
+            "Checking model.json...",
+            ""
         );
 
-        console.log("Model loaded.");
 
-        const response = await fetch(
-            "./model/labels.json"
+        /* -----------------------------------------
+           CHECK model.json
+        ----------------------------------------- */
+
+        const modelURL =
+            "./model/model.json";
+
+        console.log(
+            "Model URL:",
+            modelURL
         );
 
-        labels = await response.json();
 
-        console.log("Labels loaded:");
-        console.log(labels);
+        const modelCheck =
+            await fetch(modelURL, {
+                cache: "no-store"
+            });
+
+
+        console.log(
+            "model.json HTTP status:",
+            modelCheck.status
+        );
+
+
+        if (!modelCheck.ok) {
+
+            throw new Error(
+                "model.json could not be found. " +
+                "HTTP status: " +
+                modelCheck.status +
+                ". Check that model.json is inside the model folder."
+            );
+
+        }
+
+
+        /* -----------------------------------------
+           LOAD MODEL
+        ----------------------------------------- */
+
+        setStatus(
+            "Loading TensorFlow.js model...",
+            ""
+        );
+
+
+        model =
+            await tf.loadLayersModel(
+                modelURL
+            );
+
+
+        console.log(
+            "MODEL LOADED SUCCESSFULLY"
+        );
+
+
+        /* -----------------------------------------
+           GET MODEL INPUT SHAPE
+        ----------------------------------------- */
+
+        const inputShape =
+            model.inputs[0].shape;
+
+
+        console.log(
+            "Model input shape:",
+            inputShape
+        );
+
+
+        if (
+            inputShape.length === 4
+        ) {
+
+            inputHeight =
+                inputShape[1];
+
+            inputWidth =
+                inputShape[2];
+
+            inputChannels =
+                inputShape[3];
+
+        }
+
+
+        /* -----------------------------------------
+           GET MODEL OUTPUT SHAPE
+        ----------------------------------------- */
+
+        const outputShape =
+            model.outputs[0].shape;
+
+
+        console.log(
+            "Model output shape:",
+            outputShape
+        );
+
+
+        const numberOfClasses =
+            outputShape[
+                outputShape.length - 1
+            ];
+
+
+        console.log(
+            "Number of output classes:",
+            numberOfClasses
+        );
+
+
+        /* -----------------------------------------
+           LOAD LABELS
+        ----------------------------------------- */
+
+        setStatus(
+            "Loading class labels...",
+            ""
+        );
+
+
+        const labelsURL =
+            "./model/labels.json";
+
+
+        const labelsResponse =
+            await fetch(labelsURL, {
+                cache: "no-store"
+            });
+
+
+        console.log(
+            "labels.json HTTP status:",
+            labelsResponse.status
+        );
+
+
+        if (!labelsResponse.ok) {
+
+            throw new Error(
+                "labels.json could not be found. " +
+                "HTTP status: " +
+                labelsResponse.status
+            );
+
+        }
+
+
+        labels =
+            await labelsResponse.json();
+
+
+        console.log(
+            "Labels:",
+            labels
+        );
+
+
+        /* -----------------------------------------
+           CHECK LABEL COUNT
+        ----------------------------------------- */
+
+        if (
+            labels.length !== numberOfClasses
+        ) {
+
+            console.warn(
+                "WARNING: Number of labels (" +
+                labels.length +
+                ") does not match model output classes (" +
+                numberOfClasses +
+                ")."
+            );
+
+        }
+
+
+        /* -----------------------------------------
+           MODEL INFORMATION
+        ----------------------------------------- */
+
+        modelInfoElement.innerHTML = `
+
+            <strong>Model:</strong>
+            TensorFlow.js CNN
+            <br><br>
+
+            <strong>Input Size:</strong>
+            ${inputWidth} × ${inputHeight} × ${inputChannels}
+            <br><br>
+
+            <strong>Output Classes:</strong>
+            ${numberOfClasses}
+            <br><br>
+
+            <strong>Labels Loaded:</strong>
+            ${labels.length}
+
+        `;
+
+
+        /* -----------------------------------------
+           MODEL READY
+        ----------------------------------------- */
+
+        modelLoaded = true;
+
+        predictButton.disabled = false;
+
+
+        setStatus(
+            "✓ AI Model Loaded Successfully",
+            "success"
+        );
+
+
+        resultElement.innerHTML = `
+
+            <div class="result-title">
+                Prediction Result
+            </div>
+
+            <p style="text-align:center;">
+
+                The AI model is ready.
+                Please upload a coral image.
+
+            </p>
+
+        `;
+
+
+        console.log(
+            "===================================="
+        );
+
+        console.log(
+            "MODEL READY FOR PREDICTION"
+        );
+
+        console.log(
+            "===================================="
+        );
+
 
     }
 
     catch (error) {
 
+        modelLoaded = false;
+
+        predictButton.disabled = true;
+
+
+        console.error(
+            "===================================="
+        );
+
+        console.error(
+            "MODEL LOADING ERROR"
+        );
+
         console.error(error);
 
-        document.getElementById("result").innerHTML =
+        console.error(
+            "===================================="
+        );
 
-            "<p>Unable to load the model.</p>";
+
+        setStatus(
+            "✗ Unable to load AI model",
+            "error"
+        );
+
+
+        resultElement.innerHTML = `
+
+            <div class="result-title">
+                Prediction Result
+            </div>
+
+            <div class="error-box">
+
+                <strong>
+                    Model Loading Error
+                </strong>
+
+                <br><br>
+
+                ${escapeHTML(error.message)}
+
+                <br><br>
+
+                <strong>
+                    Check:
+                </strong>
+
+                <ul>
+
+                    <li>
+                        model/model.json exists
+                    </li>
+
+                    <li>
+                        All .bin files are inside
+                        the model folder
+                    </li>
+
+                    <li>
+                        .bin filenames match
+                        the paths in model.json
+                    </li>
+
+                    <li>
+                        labels.json exists
+                    </li>
+
+                </ul>
+
+                Open your browser's
+                <strong>F12 → Console</strong>
+                for the complete error.
+
+            </div>
+
+        `;
+
+
+        modelInfoElement.innerHTML = `
+
+            <strong>
+                Model Status:
+            </strong>
+
+            Failed to load.
+
+            <br><br>
+
+            <strong>
+                Error:
+            </strong>
+
+            ${escapeHTML(error.message)}
+
+        `;
 
     }
 
 }
 
 
-// ========================================
-// IMAGE PREVIEW
-// ========================================
+/* =========================================================
+   IMAGE PREVIEW
+   ========================================================= */
 
-document
-    .getElementById("imageInput")
-    .addEventListener(
-        "change",
-        function(event) {
+imageInput.addEventListener(
+    "change",
+    function(event) {
 
-            const file =
-                event.target.files[0];
+        const file =
+            event.target.files[0];
 
-            if (!file) return;
 
-            const preview =
-                document.getElementById("preview");
-
-            preview.src =
-                URL.createObjectURL(file);
+        if (!file) {
 
             preview.style.display =
-                "block";
+                "none";
+
+            return;
 
         }
-    );
 
 
-// ========================================
-// PREDICTION
-// ========================================
+        if (
+            !file.type.startsWith("image/")
+        ) {
+
+            alert(
+                "Please select an image file."
+            );
+
+            imageInput.value = "";
+
+            return;
+
+        }
+
+
+        const imageURL =
+            URL.createObjectURL(file);
+
+
+        preview.onload =
+            function() {
+
+                URL.revokeObjectURL(
+                    imageURL
+                );
+
+            };
+
+
+        preview.src =
+            imageURL;
+
+
+        preview.style.display =
+            "block";
+
+
+        resultElement.innerHTML = `
+
+            <div class="result-title">
+
+                Image Ready
+
+            </div>
+
+            <p style="text-align:center;">
+
+                Click
+                <strong>
+                    PREDICT CORAL SPECIES
+                </strong>
+                to classify the image.
+
+            </p>
+
+        `;
+
+    }
+);
+
+
+/* =========================================================
+   PREDICT
+   ========================================================= */
 
 async function predict() {
 
-    if (!model) {
 
-        alert("Model is still loading.");
+    /* -----------------------------------------
+       CHECK MODEL
+    ----------------------------------------- */
+
+    if (!modelLoaded || !model) {
+
+        alert(
+            "The AI model is not ready yet."
+        );
 
         return;
 
     }
 
 
+    /* -----------------------------------------
+       CHECK IMAGE
+    ----------------------------------------- */
+
     const file =
-        document
-            .getElementById("imageInput")
-            .files[0];
+        imageInput.files[0];
 
 
     if (!file) {
@@ -242,65 +936,127 @@ async function predict() {
     }
 
 
-    document
-        .getElementById("loading")
-        .style.display = "block";
+    /* -----------------------------------------
+       SHOW LOADING
+    ----------------------------------------- */
+
+    predictButton.disabled = true;
+
+    loadingElement.style.display =
+        "block";
 
 
     const startTime =
         performance.now();
 
 
+    let tensor = null;
+
+    let prediction = null;
+
+
     try {
 
-        const image =
-            document.getElementById("preview");
+
+        /* -----------------------------------------
+           CREATE IMAGE TENSOR
+        ----------------------------------------- */
+
+        tensor =
+            tf.browser.fromPixels(
+                preview
+            );
 
 
-        // Convert image to tensor
+        console.log(
+            "Original image tensor:",
+            tensor.shape
+        );
 
-        let tensor =
-            tf.browser.fromPixels(image);
 
-
-        // Resize to model input
+        /* -----------------------------------------
+           RESIZE
+        ----------------------------------------- */
 
         tensor =
             tf.image.resizeBilinear(
                 tensor,
-                [256, 256]
+                [
+                    inputHeight,
+                    inputWidth
+                ]
             );
 
 
-        // Convert to float
+        /* -----------------------------------------
+           CONVERT TO FLOAT
+        ----------------------------------------- */
 
         tensor =
             tensor.toFloat();
 
 
-        // Normalize
+        /*
+         * IMPORTANT:
+         *
+         * This assumes the model expects
+         * pixel values between 0 and 1.
+         *
+         * If your model already contains
+         * a Rescaling(1./255) layer,
+         * this normalization should be removed.
+         */
+
 
         tensor =
             tensor.div(255.0);
 
 
-        // Add batch dimension
+        /* -----------------------------------------
+           ADD BATCH DIMENSION
+        ----------------------------------------- */
 
         tensor =
             tensor.expandDims(0);
 
 
-        // Prediction
+        console.log(
+            "Input tensor:",
+            tensor.shape
+        );
 
-        const prediction =
+
+        /* -----------------------------------------
+           MODEL PREDICTION
+        ----------------------------------------- */
+
+        prediction =
             model.predict(tensor);
 
+
+        console.log(
+            "Prediction tensor:",
+            prediction.shape
+        );
+
+
+        /* -----------------------------------------
+           GET PREDICTIONS
+        ----------------------------------------- */
 
         const probabilities =
             await prediction.data();
 
 
-        // Find highest probability
+        console.log(
+            "Prediction probabilities:",
+            probabilities
+        );
+
+
+        /* -----------------------------------------
+           FIND TOP PREDICTION
+        ----------------------------------------- */
 
         let maxIndex = 0;
 
@@ -323,24 +1079,36 @@ async function predict() {
         }
 
 
+        /* -----------------------------------------
+           LABEL
+        ----------------------------------------- */
+
         const predictedSpecies =
-            labels[maxIndex];
+            labels[maxIndex] ||
+            "Unknown Class";
 
 
         const confidence =
             probabilities[maxIndex] * 100;
 
 
-        // Top 3
+        /* -----------------------------------------
+           TOP 3
+        ----------------------------------------- */
 
         const indices =
             Array.from(
                 probabilities.keys()
             )
             .sort(
-                (a, b) =>
-                    probabilities[b] -
-                    probabilities[a]
+                function(a, b) {
+
+                    return (
+                        probabilities[b] -
+                        probabilities[a]
+                    );
+
+                }
             )
             .slice(0, 3);
 
@@ -349,24 +1117,36 @@ async function predict() {
 
 
         indices.forEach(
-            (index, position) => {
+            function(index, position) {
+
+                const percentage =
+                    probabilities[index] *
+                    100;
+
 
                 top3HTML += `
 
-                    <p>
+                    <div class="prediction-row">
 
-                        <strong>
+                        <div class="prediction-name">
+
                             ${position + 1}.
-                        </strong>
+                            ${escapeHTML(
+                                String(
+                                    labels[index] ||
+                                    "Unknown"
+                                )
+                            )}
 
-                        ${labels[index]}
+                        </div>
 
-                        —
+                        <div class="prediction-confidence">
 
-                        ${(probabilities[index] * 100)
-                            .toFixed(2)}%
+                            ${percentage.toFixed(2)}%
 
-                    </p>
+                        </div>
+
+                    </div>
 
                 `;
 
@@ -374,100 +1154,190 @@ async function predict() {
         );
 
 
+        /* -----------------------------------------
+           INFERENCE TIME
+        ----------------------------------------- */
+
         const inferenceTime =
             performance.now() -
             startTime;
 
 
-        // Display result
+        /* -----------------------------------------
+           DISPLAY RESULT
+        ----------------------------------------- */
 
-        document.getElementById("result")
-            .innerHTML = `
+        resultElement.innerHTML = `
 
-                <div class="species">
+            <div class="result-title">
 
-                    ${predictedSpecies}
+                Predicted Coral Species
 
-                </div>
+            </div>
 
-                <div class="confidence">
+            <div class="species">
 
-                    Confidence:
+                ${escapeHTML(
+                    String(predictedSpecies)
+                )}
+
+            </div>
+
+            <div class="confidence">
+
+                Confidence:
+
+                <strong>
+
+                    ${confidence.toFixed(2)}%
+
+                </strong>
+
+            </div>
+
+
+            <div class="top3">
+
+                <h3>
+                    Top 3 Predictions
+                </h3>
+
+                ${top3HTML}
+
+
+                <div class="details">
+
                     <strong>
-                        ${confidence.toFixed(2)}%
+                        Inference Time:
                     </strong>
 
-                </div>
+                    ${inferenceTime.toFixed(2)}
+                    ms
 
-                <div class="top3">
+                    <br><br>
 
-                    <h3>
-                        Top 3 Predictions
-                    </h3>
+                    <strong>
+                        Input Size:
+                    </strong>
 
-                    ${top3HTML}
+                    ${inputWidth}
+                    ×
+                    ${inputHeight}
+                    ×
+                    ${inputChannels}
 
-                    <hr>
+                    <br><br>
 
-                    <p>
-                        <strong>
-                            Inference Time:
-                        </strong>
+                    <strong>
+                        Number of Classes:
+                    </strong>
 
-                        ${inferenceTime.toFixed(2)}
-                        ms
-                    </p>
-
-                    <p>
-                        <strong>
-                            Input:
-                        </strong>
-
-                        256 × 256 × 3
-                    </p>
+                    ${probabilities.length}
 
                 </div>
 
-            `;
+            </div>
+
+        `;
 
 
-        tensor.dispose();
+    }
+
+    catch (error) {
+
+
+        console.error(
+            "PREDICTION ERROR:"
+        );
+
+        console.error(error);
+
+
+        resultElement.innerHTML = `
+
+            <div class="error-box">
+
+                <strong>
+                    Prediction Error
+                </strong>
+
+                <br><br>
+
+                ${escapeHTML(
+                    error.message
+                )}
+
+                <br><br>
+
+                Open
+                <strong>
+                    F12 → Console
+                </strong>
+                for more information.
+
+            </div>
+
+        `;
+
+    }
+
+
+    finally {
+
+
+        /* -----------------------------------------
+           CLEANUP
+        ----------------------------------------- */
+
+        if (tensor) {
+
+            tensor.dispose();
+
+        }
+
 
         if (
-            prediction.dispose
+            prediction &&
+            typeof prediction.dispose ===
+            "function"
         ) {
 
             prediction.dispose();
 
         }
 
-    }
 
-    catch (error) {
+        loadingElement.style.display =
+            "none";
 
-        console.error(error);
 
-        document.getElementById("result")
-            .innerHTML = `
-
-                <p>
-                    Prediction error:
-                    ${error.message}
-                </p>
-
-            `;
+        predictButton.disabled =
+            !modelLoaded;
 
     }
-
-
-    document
-        .getElementById("loading")
-        .style.display = "none";
 
 }
 
 
-// Load model when page opens
+/* =========================================================
+   HTML ESCAPE
+   ========================================================= */
+
+function escapeHTML(value) {
+
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+}
+
+
+/* =========================================================
+   START MODEL LOADING
+   ========================================================= */
 
 loadModel();
 
