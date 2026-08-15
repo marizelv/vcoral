@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Coral Species Classification AI</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #preview {
+            display: none;
+            max-width: 400px;
+            max-height: 400px;
+            margin: 20px auto;
+            border-radius: 10px;
+        }
+
+        button {
+            display: block;
+            margin: 20px auto;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f5f5f5;
+        }
+
+        .species {
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .confidence {
+            text-align: center;
+            font-size: 20px;
+        }
+
+        .top3 {
+            margin-top: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            display: none;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>
+        Coral Species Classification AI
+    </h1>
+
+    <div class="upload">
+
+        <input
+            type="file"
+            id="imageInput"
+            accept="image/*">
+
+    </div>
+
+    <img
+        id="preview"
+        alt="Coral image preview">
+
+    <button
+        onclick="predict()">
+
+        PREDICT CORAL SPECIES
+
+    </button>
+
+    <div
+        id="loading"
+        class="loading">
+
+        Processing image...
+
+    </div>
+
+    <div id="result">
+
+        <p style="text-align:center;">
+            Upload a coral image to begin.
+        </p>
+
+    </div>
+
+</div>
+
+
+<script>
+
+let model;
+let labels = [];
+
+
+// ========================================
+// LOAD MODEL
+// ========================================
+
+async function loadModel() {
+
+    try {
+
+        console.log("Loading model...");
+
+        model = await tf.loadLayersModel(
+            "./model/model(1).json"
+        );
+
+        console.log("Model loaded.");
+
+        const response = await fetch(
+            "./model/species.json"
+        );
+
+        labels = await response.json();
+
+        console.log("Labels loaded:");
+        console.log(labels);
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        document.getElementById("result").innerHTML =
+
+            "<p>Unable to load the model.</p>";
+
+    }
+
+}
+
+
+// ========================================
+// IMAGE PREVIEW
+// ========================================
+
+document
+    .getElementById("imageInput")
+    .addEventListener(
+        "change",
+        function(event) {
+
+            const file =
+                event.target.files[0];
+
+            if (!file) return;
+
+            const preview =
+                document.getElementById("preview");
+
+            preview.src =
+                URL.createObjectURL(file);
+
+            preview.style.display =
+                "block";
+
+        }
+    );
+
+
+// ========================================
+// PREDICTION
+// ========================================
+
+async function predict() {
+
+    if (!model) {
+
+        alert("Model is still loading.");
+
+        return;
+
+    }
+
+
+    const file =
+        document
+            .getElementById("imageInput")
+            .files[0];
+
+
+    if (!file) {
+
+        alert(
+            "Please select a coral image first."
+        );
+
+        return;
+
+    }
+
+
+    document
+        .getElementById("loading")
+        .style.display = "block";
+
+
+    const startTime =
+        performance.now();
+
+
+    try {
+
+        const image =
+            document.getElementById("preview");
+
+
+        // Convert image to tensor
+
+        let tensor =
+            tf.browser.fromPixels(image);
+
+
+        // Resize to model input
+
+        tensor =
+            tf.image.resizeBilinear(
+                tensor,
+                [256, 256]
+            );
+
+
+        // Convert to float
+
+        tensor =
+            tensor.toFloat();
+
+
+        // Normalize
+
+        tensor =
+            tensor.div(255.0);
+
+
+        // Add batch dimension
+
+        tensor =
+            tensor.expandDims(0);
+
+
+        // Prediction
+
+        const prediction =
+            model.predict(tensor);
+
+
+        const probabilities =
+            await prediction.data();
+
+
+        // Find highest probability
+
+        let maxIndex = 0;
+
+
+        for (
+            let i = 1;
+            i < probabilities.length;
+            i++
+        ) {
+
+            if (
+                probabilities[i] >
+                probabilities[maxIndex]
+            ) {
+
+                maxIndex = i;
+
+            }
+
+        }
+
+
+        const predictedSpecies =
+            labels[maxIndex];
+
+
+        const confidence =
+            probabilities[maxIndex] * 100;
+
+
+        // Top 3
+
+        const indices =
+            Array.from(
+                probabilities.keys()
+            )
+            .sort(
+                (a, b) =>
+                    probabilities[b] -
+                    probabilities[a]
+            )
+            .slice(0, 3);
+
+
+        let top3HTML = "";
+
+
+        indices.forEach(
+            (index, position) => {
+
+                top3HTML += `
+
+                    <p>
+
+                        <strong>
+                            ${position + 1}.
+                        </strong>
+
+                        ${labels[index]}
+
+                        —
+
+                        ${(probabilities[index] * 100)
+                            .toFixed(2)}%
+
+                    </p>
+
+                `;
+
+            }
+        );
+
+
+        const inferenceTime =
+            performance.now() -
+            startTime;
+
+
+        // Display result
+
+        document.getElementById("result")
+            .innerHTML = `
+
+                <div class="species">
+
+                    ${predictedSpecies}
+
+                </div>
+
+                <div class="confidence">
+
+                    Confidence:
+                    <strong>
+                        ${confidence.toFixed(2)}%
+                    </strong>
+
+                </div>
+
+                <div class="top3">
+
+                    <h3>
+                        Top 3 Predictions
+                    </h3>
+
+                    ${top3HTML}
+
+                    <hr>
+
+                    <p>
+                        <strong>
+                            Inference Time:
+                        </strong>
+
+                        ${inferenceTime.toFixed(2)}
+                        ms
+                    </p>
+
+                    <p>
+                        <strong>
+                            Input:
+                        </strong>
+
+                        256 × 256 × 3
+                    </p>
+
+                </div>
+
+            `;
+
+
+        tensor.dispose();
+
+        if (
+            prediction.dispose
+        ) {
+
+            prediction.dispose();
+
+        }
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        document.getElementById("result")
+            .innerHTML = `
+
+                <p>
+                    Prediction error:
+                    ${error.message}
+                </p>
+
+            `;
+
+    }
+
+
+    document
+        .getElementById("loading")
+        .style.display = "none";
+
+}
+
+
+// Load model when page opens
+
+loadModel();
+
+</script>
+
+</body>
+
+</html>
